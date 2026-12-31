@@ -1,135 +1,393 @@
-<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quadro Kanban de Atividades</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e8eef7}
-header{padding:22px 18px 10px;max-width:1100px;margin:auto}h1{margin:0 0 6px;font-size:28px}.sub{color:#9fb0c3;margin:0}
-main{max-width:1100px;margin:auto;padding:14px 18px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-.card{background:#131c2e;border:1px solid #22314d;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.card h3{margin:0 0 8px}.big{font-size:28px;font-weight:800;color:#5eead4}.muted{color:#9fb0c3;font-size:14px}
-.bar{height:12px;background:#22314d;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2dd4bf,#38bdf8)}
-button,input,select,textarea{background:#0f172a;color:#e8eef7;border:1px solid #334155;border-radius:10px;padding:10px 12px;font:inherit}
-button{background:#0d9488;border-color:#0d9488;font-weight:700;cursor:pointer}button.ghost{background:transparent}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
-table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #22314d;text-align:left}
-.badge{display:inline-block;padding:3px 9px;border-radius:99px;background:#134e4a;color:#5eead4;font-size:12px;font-weight:700}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.item{background:#0f172a;border:1px solid #22314d;border-radius:12px;padding:12px;margin:10px 0}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#131c2e;border-color:#334155}.tabs button.on{background:#0d9488}
-label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #1e293b}label input{width:auto;margin-top:3px}
-a{color:#5eead4}footer{color:#64748b;text-align:center;padding:20px;font-size:13px}
-@media(max-width:560px){h1{font-size:23px}.big{font-size:23px}}
-</style><style>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Quadro Kanban de Atividades</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#040b08; --panel:#0a1712; --panel2:#0e2018; --card:#0c1d15;
+    --line:#1c382b; --line2:#26503c; --text:#f2f7f4; --muted:#9db8ab;
+    --mint:#2ee59d; --mint-dark:#06231a; --red:#ff6b5e; --red-bg:rgba(255,80,64,.14);
+    --amber:#ffb454;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -120px, rgba(46,229,157,.16), transparent 60%),
+      radial-gradient(700px 500px at -10% 30%, rgba(46,229,157,.07), transparent 60%),
+      linear-gradient(180deg,#07130e 0%, var(--bg) 340px);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{ max-width:1100px; margin:0 auto; padding:30px 28px 40px; }
+  button{ font:inherit; cursor:pointer; }
+  button:focus-visible, input:focus-visible{ outline:2px solid var(--mint); outline-offset:2px; }
 
-/* === Paridade visual (gradiente escuro) & Mobile (44px, formulários em coluna) === */
-html, body {
-  min-height: 100vh;
-}
-body {
-  background-color: #0b1220;
-  background-image:
-    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(16, 185, 129, 0.22), transparent 60%),
-    radial-gradient(ellipse 70% 50% at 88% 8%, rgba(20, 184, 166, 0.16), transparent 58%),
-    linear-gradient(165deg, #0b1220 0%, #0f1b2e 55%, #09131c 100%) !important;
-  background-attachment: fixed;
-}
-button, .btn, [role="button"], input[type="submit"], input[type="button"] {
-  min-height: 44px;
-}
-input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  cursor: pointer;
-  accent-color: #10b981;
-}
-.table-wrap, .table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-table {
-  max-width: 100%;
-}
-@media (max-width: 600px) {
-  form, .form-row, .inline-form, .add-form {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
+  .today{ color:var(--muted); font-size:15px; margin:0 0 6px; }
+  .head-row{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  h1{ font-size:clamp(28px,4.4vw,40px); line-height:1.12; margin:0; letter-spacing:-.02em; font-weight:800; }
+  .pct{ font-size:16px; color:var(--muted); white-space:nowrap; }
+  .pct strong{ color:var(--mint); font-size:19px; }
+  .progress{ height:8px; border-radius:99px; background:#173327; margin:16px 0 14px; overflow:hidden; }
+  .progress > div{ height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#1fc98a,var(--mint)); transition:width .35s ease; }
+  .counters{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+  .pill{
+    display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:7px 14px;
+    border-radius:99px; background:var(--panel2); color:var(--muted); font-size:14px; border:1px solid transparent;
   }
-  form input:not([type="checkbox"]):not([type="radio"]),
-  form select,
-  form textarea,
-  form button,
-  .form-row input,
-  .form-row select,
-  .form-row button {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    min-height: 44px !important;
-  }
-  table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    white-space: nowrap;
-  }
-}
+  .pill.late{ background:var(--red-bg); color:var(--red); font-weight:700; }
 
-
-/* Botões do cartão em linha única + Kanban deslizável no mobile */
-.card-actions, .task-actions {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 6px !important;
-  align-items: center;
-}
-.card-actions button, .task-actions button {
-  min-height: 44px;
-  white-space: nowrap;
-  flex: 1 1 auto;
-}
-@media (max-width: 768px) {
-  .board, .kanban, .kanban-board, .columns {
-    display: flex !important;
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory;
-    gap: 12px !important;
-    padding-bottom: 12px;
-    -webkit-overflow-scrolling: touch;
+  .scale{ background:rgba(13,32,24,.72); border:1px solid rgba(38,80,60,.45); border-radius:20px; padding:18px; margin-bottom:20px; }
+  .scale-head{ display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .scale-head h2{ font-size:16px; margin:0; }
+  .scale-head p{ margin:0; color:var(--muted); font-size:13.5px; }
+  .week{ display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+  .day{
+    min-height:92px; border-radius:14px; border:1px solid transparent; background:#122a1f; color:var(--text);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:10px 4px;
   }
-  .board > *, .kanban > *, .kanban-board > *, .columns > * {
-    flex: 0 0 88vw !important;
-    max-width: 88vw !important;
-    scroll-snap-align: start;
-  }
-}
+  .day:hover{ border-color:var(--line2); }
+  .day[aria-pressed="true"]{ border-color:var(--mint); background:#14382a; box-shadow:inset 0 0 0 1px var(--mint); }
+  .day .dow{ font-size:11.5px; font-weight:700; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  .day .num{ font-size:22px; font-weight:800; line-height:1.1; }
+  .day .kind{ font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:4px; }
+  .day svg{ width:15px; height:15px; stroke:var(--mint); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
+  .add-row{ display:flex; gap:12px; }
+  .add-row input, .search input{
+    flex:1; min-width:0; min-height:54px; border-radius:14px; border:1px solid var(--line);
+    background:rgba(10,23,18,.85); color:var(--text); font-size:16px; padding:0 18px;
+  }
+  .add-row input::placeholder, .search input::placeholder{ color:#7e9a8b; }
+  .add-btn{
+    min-height:54px; padding:0 26px; border:0; border-radius:14px; background:var(--mint);
+    color:var(--mint-dark); font-size:16px; font-weight:800; white-space:nowrap;
+  }
+  .add-btn:hover{ background:#4bf0b2; }
+  .hint{ color:var(--muted); font-size:14.5px; margin:12px 2px 18px; }
+  .search{ position:relative; margin-bottom:14px; }
+  .search svg{ position:absolute; left:16px; top:50%; transform:translateY(-50%); width:19px; height:19px; stroke:#7e9a8b; fill:none; stroke-width:2; stroke-linecap:round; pointer-events:none; }
+  .search input{ width:100%; padding-left:46px; }
+
+  .filters{ display:flex; gap:9px; flex-wrap:wrap; margin-bottom:24px; }
+  .filter{
+    min-height:44px; padding:9px 18px; border-radius:99px; border:1px solid transparent;
+    background:var(--panel2); color:#cfe2d8; font-size:14.5px; font-weight:600;
+  }
+  .filter:hover{ border-color:var(--line2); }
+  .filter[aria-pressed="true"]{ background:var(--mint); color:var(--mint-dark); font-weight:800; }
+
+  .board{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:start; }
+  .col{ background:rgba(10,23,18,.66); border:1px solid rgba(28,56,43,.7); border-radius:18px; padding:16px; min-height:180px; }
+  .col-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .col-head h2{ font-size:17px; margin:0; }
+  .count{ min-width:30px; text-align:center; padding:3px 9px; border-radius:99px; background:#173327; color:var(--mint); font-size:13px; font-weight:800; }
+  .cards{ display:flex; flex-direction:column; gap:12px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px; }
+  .card.done h3{ color:var(--muted); text-decoration:line-through; }
+  .card h3{ margin:0 0 5px; font-size:16px; line-height:1.3; overflow-wrap:anywhere; }
+  .card .desc{ margin:0 0 11px; color:var(--muted); font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:13px; }
+  .tag{ font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; background:#173327; color:#b9e8d3; }
+  .tag.high{ background:rgba(255,180,84,.16); color:var(--amber); }
+  .tag.late{ background:var(--red-bg); color:var(--red); }
+  .tag.where{ background:transparent; border:1px solid var(--line); color:var(--muted); }
+  .actions{ display:flex; flex-wrap:nowrap; gap:8px; }
+  .actions button{
+    flex:1 1 0; min-width:0; min-height:44px; padding:8px 6px; border-radius:11px; font-size:13.5px; font-weight:700;
+    border:1px solid var(--line2); background:transparent; color:#cfe2d8; white-space:nowrap;
+  }
+  .actions button:hover{ border-color:var(--mint); color:var(--mint); }
+  .actions .fwd{ background:var(--mint); border-color:var(--mint); color:var(--mint-dark); }
+  .actions .fwd:hover{ background:#4bf0b2; color:var(--mint-dark); }
+  .actions .del:hover{ border-color:var(--red); color:var(--red); }
+  .empty{ color:#6f8d7d; font-size:14px; text-align:center; padding:22px 8px; border:1px dashed var(--line); border-radius:12px; margin:0; }
+  footer{ color:#6f8d7d; font-size:13px; text-align:center; margin-top:30px; line-height:1.5; }
+
+  @media (max-width:640px){
+    .wrap{ padding:22px 16px 34px; }
+    .scale{ padding:15px 14px; }
+    .week{
+      display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px;
+      scrollbar-width:none; -webkit-overflow-scrolling:touch;
+    }
+    .week::-webkit-scrollbar{ display:none; }
+    .day{ flex:0 0 86px; scroll-snap-align:start; }
+    .add-row{ flex-direction:column; }
+    .add-btn{ width:100%; }
+    .board{
+      display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:10px;
+      scrollbar-width:none; -webkit-overflow-scrolling:touch; align-items:flex-start;
+    }
+    .board::-webkit-scrollbar{ display:none; }
+    .col{ flex:0 0 86%; scroll-snap-align:start; }
+  }
+  @media (prefers-reduced-motion:reduce){ .progress > div{ transition:none; } }
 </style>
 </head>
-<body><header><h1>Quadro Kanban de Atividades</h1><p class="sub">Organize tarefas em A fazer, Fazendo e Feito. Dados de exemplo, salvos no navegador.</p></header>
-<main>
+<body>
+<main class="wrap">
+  <p class="today" id="todayLabel"></p>
+  <div class="head-row">
+    <h1 id="pendingTitle">0 atividades pendentes</h1>
+    <span class="pct"><strong id="pctValue">0%</strong> concluído</span>
+  </div>
+  <div class="progress" role="progressbar" aria-label="Percentual concluído" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+    <div id="progressFill"></div>
+  </div>
+  <div class="counters">
+    <span class="pill" id="counterPill">0 a fazer · 0 fazendo · 0 feitas</span>
+    <span class="pill late" id="latePill" hidden></span>
+  </div>
 
-<div class="card"><h3>Novo cartão</h3><div class="row"><input id="newt" placeholder="Título do cartão">
-<button onclick="addCard()">Adicionar</button></div></div>
-<div class="cols" style="margin-top:14px" id="board"></div>
+  <section class="scale" aria-label="Escala 12 por 36">
+    <div class="scale-head">
+      <h2>Sua escala 12/36</h2>
+      <p>Trabalho das 7h às 19h · toque num dia para ver as atividades dele</p>
+    </div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <form class="add-row" id="addForm">
+    <input id="newTitle" type="text" placeholder="Nova atividade... ex.: pagar a conta de luz" aria-label="Nova atividade" autocomplete="off" />
+    <button class="add-btn" type="submit">+ Adicionar</button>
+  </form>
+  <p class="hint">Também pode me contar no chat o que precisa fazer, que eu adiciono e marco aqui para você.</p>
+
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>
+    <input id="searchInput" type="search" placeholder="Buscar atividade, categoria..." aria-label="Buscar atividade, categoria" autocomplete="off" />
+  </div>
+
+  <nav class="filters" id="filters" aria-label="Filtros"></nav>
+
+  <section class="board" id="board" aria-label="Quadro de atividades"></section>
+
+  <footer>Dados de exemplo, salvos apenas no navegador (localStorage). Nenhum dado pessoal real.</footer>
 </main>
-<footer>Projeto de demonstração — todos os dados exibidos são fictícios, apenas para exemplo.</footer>
+
 <script>
-const KEY='kanban-demo-v1';
-let cols=['A fazer','Fazendo','Feito'];
-let cards=JSON.parse(localStorage.getItem(KEY)||'null')||[{t:'Estudar 1 hora (exemplo)',d:'Tema da semana',col:0},{t:'Organizar a mesa (exemplo)',d:'',col:1},{t:'Pagar conta de exemplo',d:'',col:2}];
-function save(){localStorage.setItem(KEY,JSON.stringify(cards))}
-function render(){board.innerHTML=cols.map((c,ci)=>`<div class="card"><h3>${c}</h3>`+
- cards.filter(x=>x.col===ci).map(x=>{const ix=cards.indexOf(x);
-  return `<div class="item"><b>${x.t}</b><p class="muted">${x.d||''}</p>
-  <div class="row">${ci>0?`<button class="ghost" onclick="move(${ix},-1)">← Voltar</button>`:''}
-  ${ci<cols.length-1?`<button onclick="move(${ix},1)">Avançar →</button>`:''}
-  <button class="ghost" onclick="del(${ix})">Excluir</button></div></div>`}).join('')+'</div>').join('')}
-function addCard(){const t=newt.value.trim();if(!t)return;cards.push({t:t,d:'',col:0});newt.value='';save();render()}
-function move(ix,d){cards[ix].col+=d;save();render()}
-function del(ix){cards.splice(ix,1);save();render()}
-render();
-</script></body></html>
+(function(){
+  "use strict";
+  var KEY = "quadro-kanban-ficticio-v1";
+  var COLUMNS = [
+    { id:"todo",  label:"A fazer" },
+    { id:"doing", label:"Fazendo" },
+    { id:"done",  label:"Feito" }
+  ];
+  var FILTERS = [
+    { id:"todas",    label:"Todas" },
+    { id:"hoje",     label:"Para hoje" },
+    { id:"atrasadas",label:"Atrasadas" },
+    { id:"alta",     label:"Prioridade alta" },
+    { id:"casa",     label:"Dias em casa" },
+    { id:"trabalho", label:"Dias de trabalho" }
+  ];
+  var HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M9.5 19.5v-5h5v5"/></svg>';
+  var WORK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a3 3 0 0 1 3-3v0a3 3 0 0 1 3 3v1.5"/><path d="M3 13h18"/></svg>';
+
+  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
+  var today = startOfDay(new Date());
+  function iso(d){
+    var m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function addDays(d,n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
+  function parseIso(s){ var p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function diffDays(d){ return Math.round((startOfDay(d) - today) / 86400000); }
+  // Hoje é dia em casa; a escala 12/36 alterna a partir daí.
+  function dayKind(date){ return ((diffDays(date) % 2) + 2) % 2 === 0 ? "casa" : "trabalho"; }
+
+  function seed(){
+    function t(title, desc, cat, prio, offset, status){
+      return { id: Math.random().toString(36).slice(2,10), title:title, desc:desc, cat:cat,
+               prio:prio, due: iso(addDays(today, offset)), status:status };
+    }
+    return [
+      t("Estudar 1 hora", "Tema da semana", "Estudos", "alta", 0, "todo"),
+      t("Ligar para a clínica", "Confirmar o horário da consulta", "Saúde", "alta", -1, "todo"),
+      t("Organizar a mesa", "Separar papéis, cabos e carregadores", "Casa", "normal", 1, "todo"),
+      t("Atualizar currículo", "Adicionar o curso mais recente", "Carreira", "normal", 3, "todo"),
+      t("Gravar vídeo curto", "Roteiro de 60 segundos", "Conteúdo", "normal", 0, "doing"),
+      t("Revisar relatório", "Conferir os números do mês", "Trabalho", "alta", 2, "doing"),
+      t("Pagar conta de exemplo", "Boleto fictício de demonstração", "Finanças", "normal", 0, "done")
+    ];
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return null;
+      var data = JSON.parse(raw);
+      if(!Array.isArray(data)) return null;
+      return data.filter(function(t){
+        return t && typeof t.title === "string" && typeof t.due === "string" &&
+               ["todo","doing","done"].indexOf(t.status) >= 0;
+      });
+    }catch(e){ return null; }
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(tasks)); }catch(e){} }
+
+  var tasks = load() || seed();
+  save();
+  var activeFilter = "todas";
+  var selectedDate = null; // ISO string ou null
+  var query = "";
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function isLate(t){ return t.status !== "done" && diffDays(parseIso(t.due)) < 0; }
+
+  function dateLabel(t){
+    var d = diffDays(parseIso(t.due));
+    if(d === 0) return "Hoje";
+    if(d === 1) return "Amanhã";
+    if(d === -1) return "Ontem · atrasada";
+    if(d < 0) return "Atrasada há " + (-d) + " dias";
+    return parseIso(t.due).toLocaleDateString("pt-BR", { day:"2-digit", month:"short" }).replace(".", "");
+  }
+
+  function visible(t){
+    if(selectedDate && t.due !== selectedDate) return false;
+    if(activeFilter === "hoje" && diffDays(parseIso(t.due)) !== 0) return false;
+    if(activeFilter === "atrasadas" && !isLate(t)) return false;
+    if(activeFilter === "alta" && t.prio !== "alta") return false;
+    if(activeFilter === "casa" && dayKind(parseIso(t.due)) !== "casa") return false;
+    if(activeFilter === "trabalho" && dayKind(parseIso(t.due)) !== "trabalho") return false;
+    if(query){
+      var hay = (t.title + " " + (t.cat||"") + " " + (t.desc||"")).toLowerCase();
+      if(hay.indexOf(query) < 0) return false;
+    }
+    return true;
+  }
+
+  function renderWeek(){
+    var html = "";
+    for(var i = 0; i < 7; i++){
+      var d = addDays(today, i), kind = dayKind(d), key = iso(d);
+      var dow = i === 0 ? "HOJE" : d.toLocaleDateString("pt-BR", { weekday:"short" }).replace(".", "");
+      html += '<button type="button" class="day" data-date="' + key + '" aria-pressed="' +
+        (selectedDate === key) + '" aria-label="' +
+        esc(d.toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long" })) +
+        (kind === "casa" ? ", em casa" : ", trabalho") + '">' +
+        '<span class="dow">' + esc(dow) + '</span>' +
+        '<span class="num">' + d.getDate() + '</span>' +
+        (kind === "casa" ? HOME_ICON : WORK_ICON) +
+        '<span class="kind">' + (kind === "casa" ? "Em casa" : "Trabalho") + '</span></button>';
+    }
+    $("week").innerHTML = html;
+  }
+
+  function renderFilters(){
+    $("filters").innerHTML = FILTERS.map(function(f){
+      return '<button type="button" class="filter" data-filter="' + f.id + '" aria-pressed="' +
+        (activeFilter === f.id) + '">' + f.label + '</button>';
+    }).join("");
+  }
+
+  function cardHtml(t){
+    var kind = dayKind(parseIso(t.due)), late = isLate(t);
+    var tags = '<span class="tag">' + esc(t.cat || "Geral") + '</span>';
+    if(t.prio === "alta") tags += '<span class="tag high">Prioridade alta</span>';
+    tags += '<span class="tag' + (late ? " late" : "") + '">' + esc(dateLabel(t)) + '</span>';
+    tags += '<span class="tag where">' + (kind === "casa" ? "Dia em casa" : "Dia de trabalho") + '</span>';
+    var idx = COLUMNS.findIndex(function(c){ return c.id === t.status; });
+    var btns = "";
+    if(idx > 0) btns += '<button type="button" data-act="back" data-id="' + t.id + '">← Voltar</button>';
+    if(idx < COLUMNS.length - 1) btns += '<button type="button" class="fwd" data-act="fwd" data-id="' + t.id + '">Avançar →</button>';
+    btns += '<button type="button" class="del" data-act="del" data-id="' + t.id + '">Excluir</button>';
+    return '<article class="card' + (t.status === "done" ? " done" : "") + '">' +
+      '<h3>' + esc(t.title) + '</h3>' +
+      (t.desc ? '<p class="desc">' + esc(t.desc) + '</p>' : "") +
+      '<div class="tags">' + tags + '</div>' +
+      '<div class="actions">' + btns + '</div></article>';
+  }
+
+  function render(){
+    var counts = { todo:0, doing:0, done:0 }, late = 0;
+    tasks.forEach(function(t){ counts[t.status]++; if(isLate(t)) late++; });
+    var pending = counts.todo + counts.doing;
+    var pct = tasks.length ? Math.round(counts.done / tasks.length * 100) : 0;
+
+    $("todayLabel").textContent = today.toLocaleDateString("pt-BR",
+      { weekday:"long", day:"numeric", month:"long" });
+    $("pendingTitle").textContent = pending + (pending === 1 ? " atividade pendente" : " atividades pendentes");
+    $("pctValue").textContent = pct + "%";
+    $("progressFill").style.width = pct + "%";
+    $("progressBar").setAttribute("aria-valuenow", pct);
+    $("counterPill").textContent = counts.todo + " a fazer · " + counts.doing +
+      " fazendo · " + counts.done + (counts.done === 1 ? " feita" : " feitas");
+    var lp = $("latePill");
+    lp.hidden = late === 0;
+    lp.textContent = "⚠ " + late + (late === 1 ? " atrasada" : " atrasadas");
+
+    renderWeek();
+    renderFilters();
+    $("board").innerHTML = COLUMNS.map(function(col){
+      var list = tasks.filter(function(t){ return t.status === col.id && visible(t); });
+      return '<div class="col"><div class="col-head"><h2>' + col.label + '</h2>' +
+        '<span class="count">' + list.length + '</span></div><div class="cards">' +
+        (list.length ? list.map(cardHtml).join("") : '<p class="empty">Nenhuma atividade aqui.</p>') +
+        '</div></div>';
+    }).join("");
+  }
+
+  $("addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("newTitle"), title = input.value.trim();
+    if(!title) return;
+    tasks.unshift({ id: Math.random().toString(36).slice(2,10), title:title, desc:"",
+      cat:"Geral", prio:"normal", due: iso(today), status:"todo" });
+    input.value = "";
+    save(); render();
+  });
+
+  $("searchInput").addEventListener("input", function(e){
+    query = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  $("filters").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-filter]");
+    if(!btn) return;
+    activeFilter = btn.getAttribute("data-filter");
+    if(activeFilter === "todas") selectedDate = null;
+    render();
+  });
+
+  $("week").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-date]");
+    if(!btn) return;
+    var key = btn.getAttribute("data-date");
+    selectedDate = selectedDate === key ? null : key;
+    render();
+  });
+
+  $("board").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id"), act = btn.getAttribute("data-act");
+    var t = tasks.find(function(x){ return x.id === id; });
+    if(!t) return;
+    var idx = COLUMNS.findIndex(function(c){ return c.id === t.status; });
+    if(act === "fwd" && idx < COLUMNS.length - 1) t.status = COLUMNS[idx+1].id;
+    if(act === "back" && idx > 0) t.status = COLUMNS[idx-1].id;
+    if(act === "del") tasks = tasks.filter(function(x){ return x.id !== id; });
+    save(); render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
